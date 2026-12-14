@@ -21,6 +21,12 @@ function show(s,fill=false){
  'Оценено: '+m.n+' / минимум 20. Модель ещё не обучена.';
  local=!!s.local;
  $('botlink').hidden=!s.botlink;
+ const watching=s.mode==='watch'&&s.running;
+ $('watch').disabled=s.running&&!watching;
+ $('watch').textContent=watching?'Остановить наблюдение':!s.ready?'Войти в Telegram':!s.paired?'Настроить бота':'Следить за мэтчами';
+ $('watch').dataset.action=watching?'stop':!s.ready?'connect':!s.paired?'setup':'watch';
+ $('matchcount').textContent=s.matchcount||0;
+ $('watchstate').textContent=watching?s.watchstatus:!s.ready?'Сначала войди в Telegram по QR-коду.':!s.paired?'Привяжи личный чат с ботом.':'Уведомления придут в привязанный чат. Если @username скрыт, получишь ссылку на Ashqua.';
  $('botstatus').textContent=s.botstatus||'';
  $('paircmd').hidden=$('pairhelp').hidden=!s.local||!s.botlink?.includes('?start=');
  if(s.botlink)$('botlink').href=s.botlink;else $('botlink').removeAttribute('href');
@@ -31,7 +37,7 @@ function show(s,fill=false){
  $('connect').disabled=s.running;
  $('create').hidden=!!s.sharing;$('shared').hidden=!s.sharing;
  $('link').value=s.link||'Подключение…';
- $('status').textContent=s.running?({login:'Вход в Telegram',live:'Реакции включены',preview:'Проверка',open:'Закрой окно Telegram после выбора ленты',share:'Подключение сайта',rate:'Обработка фото',predict:'Прогноз',fit:'Обучение'}[s.mode]||'Обработка'):'Готово';
+ $('status').textContent=s.running?({watch:'Наблюдение за мэтчами',login:'Вход в Telegram',live:'Реакции включены',preview:'Проверка',open:'Закрой окно Telegram после выбора ленты',share:'Подключение сайта',rate:'Обработка фото',predict:'Прогноз',fit:'Обучение'}[s.mode]||'Обработка'):'Готово';
  const last=s.logs.at(-1)?.[1]||'';
  $('progress').textContent=(s.running?$('status').textContent+' · ':'')+last;
  $('progress').style.borderColor=last.startsWith('Остановлено')?'#ee8153':'#87869a66';
@@ -76,6 +82,11 @@ function teach(action,score){
 for(let i=1;i<=10;i++){let b=document.createElement('button');b.textContent=i;b.onclick=()=>teach('rate',i);$('marks').append(b)}
 $('fit').onclick=()=>teach('fit');$('predict').onclick=()=>teach('predict');
 $('undo').onclick=()=>{if(confirm('Удалить последнюю запись и сбросить обученные веса?'))teach('undo')};
+$('watch').onclick=()=>task(async()=>{
+ const a=$('watch').dataset.action;
+ if(a==='setup'){$('botsetup').open=true;$( $('botlink').hidden?'token':'botlink').focus();return}
+ show(await call(a))
+});
 $('connect').onclick=()=>task(async()=>show(await call('connect')));
 $('open').onclick=()=>task(async()=>{let cfg=(await call('state')).cfg;cfg.leo=$('leo').checked;cfg.ashqua=$('ashqua').checked;cfg.autoDecline=$('autoDecline').checked;show(await call('open',{cfg}))});
 $('share').onclick=()=>task(async()=>{show(await call('share',{password:$('pw').value}));$('pw').value=''});

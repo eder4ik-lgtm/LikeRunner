@@ -73,13 +73,13 @@ class Trainer:
             if q:return
             if text!='/start '+self.pin:
                 if text.split(' ')[0] in ('/start','/help'):
-                    return self.tg.request('sendMessage',chat_id=uid,text='Чат пока не привязан. На ПК открой LikeRunner → Обучение в Telegram → Перейти к боту и нажми Start. Если снова видишь это сообщение, нажми «Скопировать команду привязки» на ПК и отправь её сюда. Не пересылай команду другим людям.')
+                    return self.tg.request('sendMessage',chat_id=uid,text='Чат пока не привязан. На ПК открой LikeRunner → Бот Telegram → Перейти к боту и нажми Start. Если снова видишь это сообщение, нажми «Скопировать команду привязки» на ПК и отправь её сюда. Не пересылай команду другим людям.')
                 return
             with self.ownerfile.open('x') as f:
                 f.write(str(uid))
             self.owner=uid
             self.pin=None
-            return self.send('Чат привязан. Анкеты автоматически не поступают.\n\n'+HELP)
+            return self.send('Чат привязан. Для уведомлений нажми «Следить за мэтчами» в LikeRunner на ПК.\n\n'+HELP)
         if uid!=self.owner:
             return
         if q:
@@ -134,7 +134,12 @@ def main(token,app):
     if tg.request('getWebhookInfo').get('url'):
         app.log('Создай отдельного бота без webhook.')
         return
-    trainer=Trainer(tg,Store(),me['id'])
+    def embed(raw):
+        from panel import install
+        install(['torch','torchvision'],['--index-url','https://download.pytorch.org/whl/cpu'])
+        return extract(raw)
+    trainer=Trainer(tg,Store(),me['id'],embed)
+    app.receiver=trainer
     app.botlink='https://t.me/'+me['username']+('' if trainer.owner else '?start='+trainer.pin)
     app.botstatus='Чат привязан. Отправь фото или /stats.' if trainer.owner else 'Ожидаю привязки. Нажми «Перейти к боту», затем Start.'
     app.log(app.botstatus)

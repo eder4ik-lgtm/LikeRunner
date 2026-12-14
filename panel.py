@@ -62,6 +62,9 @@ class Panel:
         self.active=(home/'web-ready').exists()
         self.tunnel=None
         self.trainer=None
+        self.receiver=None
+        self.watchstatus=''
+        self.matchcount=0
         self.shutdown=threading.Event()
         self.lastseen=time.monotonic()
         self.lock=threading.RLock()
@@ -90,6 +93,11 @@ class Panel:
         return dict(running=self.job is not None,mode=self.mode,stats=self.stats,logs=list(self.logs),
                     cfg=self.cfg,ready=self.ready(),training=self.training())
     def start(self,mode):
+        if mode=='watch':
+            if not self.receiver or not self.receiver.owner:raise ValueError('Привяжи личный чат через «Перейти к боту» → Start.')
+            if self.job:raise ValueError('Сначала останови текущую задачу')
+            self.watchstatus='Открываю Ashqua…'
+            self.matchcount=0
         if self.cfg['personal'] and mode in ('preview','live'):
             meta=self.training()
             if not meta['ready']:
@@ -169,24 +177,25 @@ class Panel:
         if self.tokens.get(token,(0,''))[1]!=host:
             return 401,{}
         self.lastseen=now
-        if path in ('/connect','/open','/share','/unshare','/quit') and not local:return 403,{}
+        if path in ('/connect','/open','/share','/unshare','/quit','/watch') and not local:return 403,{}
         if path=='/trainer':
             if not local:return 403,{}
             if self.trainer and self.trainer.is_alive():raise ValueError('Бот уже запущен')
             key=data.get('key','').strip()
             if not re.fullmatch(r'[0-9]+:[\w-]{25,}',key):raise ValueError('Проверь токен BotFather')
             self.botlink=''
-            self.botstatus='Проверяю компоненты PyTorch и подключение к Telegram…'
+            self.botstatus='Подключаю бота Telegram…'
             def runtrainer():
                 try:
                     import trainer
-                    install(['torch','torchvision'],['--index-url','https://download.pytorch.org/whl/cpu'])
                     trainer.main(key,self)
                     self.botstatus='Бот отключён. Проверь журнал.'
                 except Exception as ex:
                     self.botstatus='Проверь токен BotFather.' if '401' in str(ex) or '404' in str(ex) else 'Ошибка подключения · '+type(ex).__name__+'. Проверь интернет и установку PyTorch.'
                     self.log(self.botstatus)
-                finally:self.botlink=''
+                finally:
+                    self.receiver=None
+                    self.botlink=''
             self.trainer=threading.Thread(target=runtrainer,daemon=True)
             self.trainer.start()
         if path=='/logout':
@@ -195,6 +204,8 @@ class Panel:
             return 200,{}
         if path=='/quit':
             self.shutdown.set()
+        elif path=='/watch':
+            self.start('watch')
         elif path=='/connect':
             self.start('login')
         elif path=='/open':
@@ -248,7 +259,7 @@ class Panel:
                         with self.lock:
                             code,body=self.api(e,data,headers,host)
                             if code==200 and host==LOCAL and 'cfg' in body:
-                                body.update(local=True,link=('https://'+self.public if self.public else ''),sharing=self.tunnel is not None,botlink=getattr(self,'botlink',''),botstatus=getattr(self,'botstatus',''))
+                                body.update(local=True,link=('https://'+self.public if self.public else ''),sharing=self.tunnel is not None,botlink=getattr(self,'botlink',''),botstatus=getattr(self,'botstatus',''),paired=bool(self.receiver and self.receiver.owner),watchstatus=self.watchstatus,matchcount=self.matchcount)
         except (ValueError,TypeError) as ex:
             code,body=400,{'error':str(ex)[:100]}
         except Exception:

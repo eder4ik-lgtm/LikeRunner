@@ -282,6 +282,10 @@ def execute(app,mode,stop):
         app.log('Открываю окно Telegram на ПК…')
         c=browser(pw,False)
         try:
+            if mode=='watch':
+                import watch
+                watch.run(c.pages[0] if c.pages else c.new_page(),app,stop)
+                return
             if mode=='login':
                 was_ready=app.ready()
                 p=c.pages[0] if c.pages else c.new_page()
