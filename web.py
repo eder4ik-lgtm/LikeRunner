@@ -27,6 +27,61 @@ const known='button,[role="button"],.Button,.reply-markup-button,.inline-button,
 const pair=/^(?:лайк|дизлайк|дислайк|like|dislike|листать ленту)$/iu;
 const words=v=>v.replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const blocked='[disabled],[aria-disabled="true"],a[href]:not([href=""]):not([href="#"]),.reply,.reactions,.quoted-message,.ReplyMessage';
+// Only consider the foreground dialog or the latest incoming bot message.
+const normalize=v=>v.normalize('NFKC').replace(/[\u200B-\u200F\uFEFF\uFE0F]/g,'').toLowerCase().replace(/ё/g,'е').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'').replace(/[,!\s]+/g,' ').trim();
+const dialogs=all(document,'[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"],.popup-container,.popup.active,.Modal.open,.modal-dialog,.popup:not(.hide)').filter(e=>!e.contains(chat)&&!e.closest('[aria-hidden=true]')&&e.getBoundingClientRect().width>0);
+const foreground=dialogs.filter(e=>!dialogs.some(x=>x!==e&&e.contains(x)));
+const pause=reason=>({manual:true,error:reason});
+if(foreground.length>1)return pause('Несколько окон. Закрой их вручную.');
+const modal=foreground[0];
+const target=modal||last;
+const context=normalize(target.innerText||'');
+const reject=new Set(['нет спасибо','спасибо нет','нет не хочу','не хочу','не сейчас','не интересно','неинтересно','мне неинтересно','возможно позже','может позже','в другой раз','позже','отказаться','продолжить бесплатно','продолжить без подписки','без подписки','нет','закрыть','отмена','no thanks','no thank you','not now','maybe later','decline','dismiss','close']);
+const back=new Set(['листать ленту','вернуться в ленту','продолжить просмотр анкет','продолжить листать','продолжить листать ленту','смотреть анкеты','листать дальше','вернуться к просмотру анкет','продолжить смотреть анкеты']);
+const offer=/подписк|подпиш|предлагаю тебе сделку|предложени|премиум|premium|скидк|акци[яию]|купить|пробный период|пробную версию|продвинуть анкету|буст анкет|реклам|уведомлени|суперлайк|дополнительные лайки|бонус|подарок|попробуй|subscribe|special offer|free trial/iu.test(context);
+const sensitive=/капч|captcha|провер.{0,8}(возраст|личност|человек)|не робот|верифик|подтвер[дт]|парол|код входа|удалить|удаление|заблокир|пожаловаться|правила сервиса|условия использован|персональн|геолокац|разрешить доступ|отменить подписку|отписаться|отписки|оплатить|платеж|confirm|delete|password|verification/iu.test(context);
+const elements=all(target,known+',a,.popup-button,[onclick],[tabindex],.reply-markup-row > div,.btn,.ButtonBase,[style*="cursor"]');
+if(!modal&&bot==='leo')elements.push(...keyboard);
+if(bot==='ashqua'){
+ for(const el of all(target,'div,span,b,strong')){
+  if(getComputedStyle(el).cursor!=='pointer'||el.closest(known))continue;
+  const caption=normalize(el.innerText||'');
+  if(['лента','пропустить','листать ленту'].includes(caption))elements.push(el);
+ }
+}
+const controls=[...new Set(elements)].filter(e=>!e.closest('.reply,.reactions,.quoted-message,.ReplyMessage,[aria-hidden=true],.is-sponsored,.is-ad'));
+const list=controls.map(e=>({e,v:normalize(e.innerText||e.getAttribute('aria-label')||e.title||'')})).filter(o=>o.v&&!controls.some(c=>c!==o.e&&o.e.contains(c)&&normalize(c.innerText||c.title||'')===o.v));
+const hasCard=!modal&&(list.some(x=>/^(лайк|дизлайк|дислайк|like|dislike)$/iu.test(x.v))||/[,|•]\s*\d\d(?=\s|$|,)/u.test(visibleText)&&all(last,'img,canvas,video').some(x=>x.getBoundingClientRect().width>90));
+const ashMenu=bot==='ashqua'&&!modal&&/главное меню|выбирай куда пойдём|выбирай куда пойдем/u.test(context);
+const sale=bot==='ashqua'&&!hasCard&&(/плюс позволит|купить плюс|скидка \d+% на первую покупку|ставка \d+|сделай ставку|награда улучшена|стрик начался/u.test(context)||offer);
+if(ashMenu)back.add('лента');
+if(sale)reject.add('пропустить');
+const negatives=list.filter(x=>reject.has(x.v));
+const returns=list.filter(x=>back.has(x.v));
+if(modal||(!hasCard&&(returns.length||negatives.length||offer||sale||ashMenu))){
+ if(sensitive||target.querySelector('input,textarea,iframe,[contenteditable=true]'))return pause('Окно требует ручной проверки.');
+ const specific=negatives.filter(x=>!['нет','закрыть','отмена','close','dismiss'].includes(x.v));
+ const directFeed=returns.filter(x=>x.v==='листать ленту');
+ const choices=directFeed.length?directFeed:specific.length?specific:returns.length?returns:negatives;
+ if(choices.length!==1)return pause('Нет однозначной кнопки отказа или возврата.');
+ const {e,v}=choices[0];
+ const refusal=reject.has(v);
+ if(refusal&&!offer&&!sale)return pause('Неизвестный запрос. Проверь его вручную.');
+ if(e.closest(blocked+',form,[inert],[aria-disabled=true]')||e.querySelector('a[href]')||e.matches('[formaction],[data-url],[target]')||getComputedStyle(e).pointerEvents==='none')return pause('Кнопка отключена или ведёт по ссылке.');
+ const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+ if(!at||!e.contains(at))return pause('Кнопка перекрыта или вне экрана.');
+ const id=last.dataset.mid||last.dataset.messageId||last.id;
+ if(!id)return pause('Нет номера сообщения.');
+ const fingerprint=JSON.stringify(['menu',bot,id,!!modal,context,list.map(x=>x.v),v]);
+ if(action){
+  if(action!=='next'||fingerprint!==key)return {error:'Окно изменилось',changed:true};
+  e.click();return {ok:true};
+ }
+ return {id,key:fingerprint,next:true,refusal,label:v};
+}
+if(action==='next')return {error:'Предложение уже изменилось',changed:true};
+
+
 const hits=new Set();
 let seen=0,unsafe=0;
 if(bot==='ashqua'){
@@ -59,12 +114,6 @@ function label(x){
 const labels=buttons.map(label);
 const photos=all(last,'img:not(.emoji),canvas,video,img.media-photo,img.photo,.attachment img:not(.emoji),.album-item img:not(.emoji),.media-container img:not(.emoji),.media-photo canvas').filter(x=>x.getBoundingClientRect().width>90&&x.getBoundingClientRect().height>85);
 let opts={like:/^(?:❤|♥|👍|[^\p{L}\p{N}]*\s*(?:лайк|like)\s*[^\p{L}\p{N}]*)$/iu,skip:/^(?:👎|💔|❌|[^\p{L}\p{N}]*\s*(?:дизлайк|дислайк|dislike|пропустить)\s*[^\p{L}\p{N}]*)$/iu};
-if(bot==='leo'&&/рядом с тобой/i.test(text)&&/показать\?/i.test(text))opts={next:/^[^\p{L}]*смотреть анкеты$/iu};
-else if(bot==='leo'&&/предлагаю тебе сделку/i.test(text)&&/@leoday/i.test(text))opts={next:/^возможно позже$/iu};
-else if(bot==='ashqua'&&labels.some(v=>/^листать ленту$/iu.test(words(v)))){
- if(labels.some(v=>opts.like.test(v)||opts.skip.test(v)))return {error:'Смешанные кнопки ленты и анкеты',halt:true};
- opts={next:/^[^\p{L}\p{N}]*листать\s+ленту[^\p{L}\p{N}]*$/iu};
-}
 let ix={};
 for(const [k,re] of Object.entries(opts)){
 const found=labels.map((v,i)=>re.test(v)?i:-1).filter(i=>i>=0);
@@ -101,6 +150,9 @@ if(action){
  if(now!==key||!Object.hasOwn(ix,action))return {error:'Карточка изменилась'};
  const b=buttons[ix[action]];
  if(b.closest('[disabled],[aria-disabled="true"],a[href]:not([href=""]):not([href="#"])'))return {error:'Внешняя ссылка заблокирована'};
+ const box=b.getBoundingClientRect();
+ const hit=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+ if(!hit||!b.contains(hit))return pause('Кнопка анкеты перекрыта.');
  b.click();return {ok:true};
 }
 chat.querySelectorAll('[data-lr-photo]').forEach(x=>x.removeAttribute('data-lr-photo'));
@@ -130,6 +182,19 @@ def feed(p,bot,cfg,mode,app,stop):
         for step in range(25):
             if stop.wait(.7):return
             a=inspect(p,bot)
+            if a.get('manual') and step<3:continue
+            if a.get('manual') or (a.get('refusal') and (mode!='live' or not cfg['autoDecline'])):
+                reason=a.get('error') or 'Найден отказ «'+a['label']+'». Автоотказ не активен.'
+                if mode!='live':raise ValueError(reason)
+                app.log(name+' · '+reason+' Пауза до 90 с. Закрой окно на ПК, затем продолжу.')
+                for _ in range(90):
+                    if stop.wait(1):return
+                    a=inspect(p,bot)
+                    if not a.get('manual') and not (a.get('refusal') and not cfg['autoDecline']) and 'key' in a:break
+                    if a.get('halt'):raise ValueError(a['error'])
+                else:raise ValueError('Окно не закрыто за 90 с.')
+                app.log(name+' · продолжаю проверку ленты')
+                old=None
             if step==8 and a.get('noButtons') and not done and not menus and p.url.startswith(BASE):
                 app.log('Ashqua · пробую Telegram Web A…')
                 p.goto(ASH_A,wait_until='domcontentloaded',timeout=40000)
@@ -147,15 +212,15 @@ def feed(p,bot,cfg,mode,app,stop):
             old=a.get('key')
         else:raise ValueError(a.get('error','Следующая анкета не появилась'))
         if a['next']:
-            if bot=='ashqua':
-                if a['id'] in opened or menus>=2:raise ValueError('Лента не открылась. Повторное нажатие отменено.')
-                opened.add(a['id'])
-                app.log('Ashqua · нажимаю «Листать ленту» и жду анкету…')
-            elif mode!='live' or menus>=2:raise ValueError('Через «Открыть Telegram» перейди к анкетам.')
+            marker=(a['id'],a['label'])
+            if marker in opened or menus>=5:raise ValueError('Переход повторяется. Проверь ленту.')
+            if mode!='live' and (bot!='ashqua' or a['label'] not in ('листать ленту','лента')):raise ValueError('Найдена кнопка «'+a['label']+'». Проверка без нажатия.')
+            opened.add(marker)
             menus+=1
             act='next'
         else:
             menus=0
+            opened.clear()
             age=a['age']
             info=''
             if not cfg['low']<=age<=cfg['high']:like=False
@@ -185,13 +250,25 @@ def feed(p,bot,cfg,mode,app,stop):
             if stop.wait(cfg['delay']):return
         if stop.is_set():return
         if act!='next':
+            fresh=inspect(p,bot)
+            if fresh.get('key')!=a['key']:
+                old=None
+                continue
             key=hashlib.sha256((bot+':'+a['id']+':'+a['text']).encode()).hexdigest()
             folder=HOME/'attempts7'
             folder.mkdir(exist_ok=True)
             try:(folder/key).touch(exist_ok=False)
             except FileExistsError:raise ValueError('Попытка уже была. Проверь текущую анкету.')
         result=inspect(p,bot,act,a['key'])
-        if not result.get('ok'):raise ValueError(result['error'])
+        if not result.get('ok'):
+            if act!='next' and ('error' in result or result.get('changed')):
+                (folder/key).unlink(missing_ok=True)
+            if result.get('manual') or result.get('changed'):
+                old=None
+                continue
+            raise ValueError(result.get('error','Окно изменилось'))
+        if act=='next':
+            app.log(name+(' · предложение отклонено' if a['refusal'] else ' · возврат в ленту')+' · «'+a['label']+'»')
         if act!='next':
             app.stats[act]+=1
             done+=1
@@ -237,10 +314,10 @@ def execute(app,mode,stop):
                             if stop.wait(.45):return
                             card=inspect(p,bot)
                             if card.get('halt') or card.get('age') and not card.get('next'):break
-                            if card.get('next'):
+                            if card.get('next') and card.get('label') in ('листать ленту','лента'):
                                 if stop.wait(.4):return
                                 result=inspect(p,bot,'next',card['key'])
-                                if result.get('ok'):app.log('Ashqua · нажата кнопка «Листать ленту»')
+                                if result.get('ok'):app.log('Ashqua · переход в ленту')
                                 else:app.log(result['error'])
                                 break
                     continue

@@ -7,7 +7,7 @@ from http import HTTPStatus
 ROOT=Path(__file__).resolve().parent
 HOME=Path(os.environ['LOCALAPPDATA'])/'LikeRunner'
 LOCAL='127.0.0.1:8765'
-DEFAULT=dict(leo=True,ashqua=False,personal=False,ai=False,low=18,high=25,count=1,delay=5,chance=70,threshold=7,prefs='')
+DEFAULT=dict(autoDecline=True,leo=True,ashqua=False,personal=False,ai=False,low=18,high=25,count=1,delay=5,chance=70,threshold=7,prefs='')
 RANGES=dict(low=(18,99),high=(18,99),count=(1,100),delay=(2,600),chance=(0,100),threshold=(1,10))
 
 def validate(d):

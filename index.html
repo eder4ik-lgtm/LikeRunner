@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LikeRunner · Управление</title><link rel="stylesheet" href="/style.css">
-<header><strong><i>♥</i> LikeRunner 7.4</strong><button hidden id="exit">Выйти</button></header>
+<header><strong><i>♥</i> LikeRunner 7.5.1</strong><button hidden id="exit">Выйти</button></header>
 <main>
 <form id="login"><div class="art"><div class="orbit"><b>♥</b></div></div><section>
 <small>ЛИЧНАЯ ПАНЕЛЬ</small><h1>Вход в LikeRunner</h1><p>На телефоне введи пароль доступа. Для входа с компьютера запусти LikeRunner.exe.</p>
@@ -12,6 +12,8 @@
 <details><summary>Обучение в Telegram · по желанию</summary><p>Для обучения здесь токен не нужен. Если хочешь ставить оценки в Telegram, вставь токен отдельного бота от BotFather. Токен действует в приложении до закрытия.</p><input id="token" autocomplete="off" type="password" placeholder="Токен бота"><button id="trainer">Подключить бота</button> <a id="botlink" hidden target="_blank" rel="noopener noreferrer">Перейти к боту</a><p role="status" id="botstatus"></p><button id="paircmd" type="button" hidden>Скопировать команду привязки</button><p id="pairhelp" hidden>Если Start не сработал, отправь команду в личный чат своего бота. Команда одноразовая, никому её не показывай.</p></details></section>
 <div class="layout"><section><form id="settings"><fieldset id="fields">
 <h2>Сервисы</h2><div class="pair"><label class="tag"><input type="checkbox" id="leo"> Дайвинчик</label><label class="tag"><input type="checkbox" id="ashqua"> Ashqua</label></div>
+<label class="tag"><input type="checkbox" id="autoDecline"> Отклонять предложения в ленте</label>
+<p>При запуске программа откажется от знакомых предложений и вернётся к анкетам. На незнакомое окно даётся 90 секунд для ручного ответа на ПК. В режиме проверки отказ не отправляется.</p>
 <div class="pair"><label>Возраст от<input id="low" type="number" min="18" max="99" required></label><label>Возраст до<input id="high" type="number" min="18" max="99" required></label><label>Анкет на бот<input id="count" type="number" min="1" max="100" required></label><label>Пауза, сек<input id="delay" type="number" min="2" max="600" required></label></div>
 <button type="button" id="open" hidden>Открыть выбранную ленту</button><hr><h2>Выбор анкет</h2><label class="tag"><input type="checkbox" id="personal"> Моя модель · PyTorch</label><label class="tag"><input type="checkbox" id="ai"> Оценка фото · Qwen3-VL</label>
 <div id="score"><label>Минимальный балл из 10<input type="number" id="threshold" min="1" max="10" required></label></div><div id="vision"><label>Что тебе нравится<textarea id="prefs" maxlength="600" placeholder="Например, живые фото с прогулок"></textarea></label><p>Ниже порога — пропуск. Для оценки запусти Ollama на ПК.</p></div>

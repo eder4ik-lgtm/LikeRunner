@@ -49,7 +49,7 @@ $('exit').onclick=()=>task(async()=>{if(local){if(!confirm('Остановить
 for(let id of ['ai','personal'])$(id).onchange=()=>{if($(id).checked)$(id==='ai'?'personal':'ai').checked=false;sync()};
 $('settings').onsubmit=e=>{e.preventDefault();let action=e.submitter?.value||'save',cfg={};
  for(const el of $('fields').querySelectorAll('input,textarea'))cfg[el.id]=el.type==='checkbox'?el.checked:el.type==='number'?el.valueAsNumber:el.value;
- if(action==='live'&&!confirm('Отправить реальные лайки и пропуски? До '+cfg.count+' анкет на каждый выбранный сервис.'))return;
+ if(action==='live'&&!confirm('Отправить реальные лайки и пропуски? До '+cfg.count+' анкет на каждый выбранный сервис.'+(cfg.autoDecline?' Знакомые предложения будут отклонены.':'')))return;
  task(async()=>{$('progress').textContent='Запрос отправлен…';show(await call(action,{cfg,confirm:action==='live'}));if(action==='save')note('Настройки сохранены')})};
 $('stop').onclick=()=>task(async()=>show(await call('stop')));
 const ticket=location.hash.slice(1);history.replaceState(null,'','/');
@@ -77,7 +77,7 @@ for(let i=1;i<=10;i++){let b=document.createElement('button');b.textContent=i;b.
 $('fit').onclick=()=>teach('fit');$('predict').onclick=()=>teach('predict');
 $('undo').onclick=()=>{if(confirm('Удалить последнюю запись и сбросить обученные веса?'))teach('undo')};
 $('connect').onclick=()=>task(async()=>show(await call('connect')));
-$('open').onclick=()=>task(async()=>{let cfg=(await call('state')).cfg;cfg.leo=$('leo').checked;cfg.ashqua=$('ashqua').checked;show(await call('open',{cfg}))});
+$('open').onclick=()=>task(async()=>{let cfg=(await call('state')).cfg;cfg.leo=$('leo').checked;cfg.ashqua=$('ashqua').checked;cfg.autoDecline=$('autoDecline').checked;show(await call('open',{cfg}))});
 $('share').onclick=()=>task(async()=>{show(await call('share',{password:$('pw').value}));$('pw').value=''});
 $('unshare').onclick=()=>task(async()=>show(await call('unshare')));
 $('copy').onclick=()=>task(async()=>{await navigator.clipboard.writeText($('link').value);note('Ссылка скопирована')});
