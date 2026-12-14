@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LikeRunner · Управление</title><link rel="stylesheet" href="/style.css">
+<header><strong><i>♥</i> LikeRunner 7.4</strong><button hidden id="exit">Выйти</button></header>
+<main>
+<form id="login"><div class="art"><div class="orbit"><b>♥</b></div></div><section>
+<small>ЛИЧНАЯ ПАНЕЛЬ</small><h1>Вход в LikeRunner</h1><p>На телефоне введи пароль доступа. Для входа с компьютера запусти LikeRunner.exe.</p>
+<label>Пароль<input id="pass" type="password" maxlength="128" required autocomplete="current-password"></label>
+<button class="primary">Войти &nbsp; →</button></section></form>
+<div id="dash" hidden>
+<div class="row"><h1>Управление</h1><span id="status"></span></div>
+<section id="local" hidden><div class="row"><div><h2 id="tg">Подключи Telegram</h2><p id="hint">На телефоне открой Telegram → Настройки → Устройства → Подключить устройство.</p></div><button id="connect">Войти по QR-коду</button></div>
+<details><summary>Доступ с телефона</summary><p>Временный сайт через Cloudflare. Пароль, фото и управление проходят через этот сервис. Используй отдельный пароль. Оставь приложение открытым на ПК.</p><div id="create"><input type="password" id="pw" autocomplete="new-password" placeholder="Придумай пароль от 12 символов"><button id="share">Открыть доступ</button></div><div id="shared" hidden><input readonly id="link"><button id="copy">Копировать ссылку</button> <button id="unshare">Отключить</button></div></details>
+<details><summary>Обучение в Telegram · по желанию</summary><p>Для обучения здесь токен не нужен. Если хочешь ставить оценки в Telegram, вставь токен отдельного бота от BotFather. Токен действует в приложении до закрытия.</p><input id="token" autocomplete="off" type="password" placeholder="Токен бота"><button id="trainer">Подключить бота</button> <a id="botlink" hidden target="_blank" rel="noopener noreferrer">Перейти к боту</a><p role="status" id="botstatus"></p><button id="paircmd" type="button" hidden>Скопировать команду привязки</button><p id="pairhelp" hidden>Если Start не сработал, отправь команду в личный чат своего бота. Команда одноразовая, никому её не показывай.</p></details></section>
+<div class="layout"><section><form id="settings"><fieldset id="fields">
+<h2>Сервисы</h2><div class="pair"><label class="tag"><input type="checkbox" id="leo"> Дайвинчик</label><label class="tag"><input type="checkbox" id="ashqua"> Ashqua</label></div>
+<div class="pair"><label>Возраст от<input id="low" type="number" min="18" max="99" required></label><label>Возраст до<input id="high" type="number" min="18" max="99" required></label><label>Анкет на бот<input id="count" type="number" min="1" max="100" required></label><label>Пауза, сек<input id="delay" type="number" min="2" max="600" required></label></div>
+<button type="button" id="open" hidden>Открыть выбранную ленту</button><hr><h2>Выбор анкет</h2><label class="tag"><input type="checkbox" id="personal"> Моя модель · PyTorch</label><label class="tag"><input type="checkbox" id="ai"> Оценка фото · Qwen3-VL</label>
+<div id="score"><label>Минимальный балл из 10<input type="number" id="threshold" min="1" max="10" required></label></div><div id="vision"><label>Что тебе нравится<textarea id="prefs" maxlength="600" placeholder="Например, живые фото с прогулок"></textarea></label><p>Ниже порога — пропуск. Для оценки запусти Ollama на ПК.</p></div>
+<label id="random">Вероятность лайка, %<input type="number" id="chance" min="0" max="100" required></label><p>Вне выбранного диапазона — пропуск. Если возраст неизвестен или меньше 18, обработка остановится.</p>
+<div class="pair"><button value="save">Сохранить</button><button value="preview">Проверить</button></div><button class="primary" value="live" id="run">▶ &nbsp; Запустить</button>
+</fieldset></form><div role="status" id="progress" style="margin:12px 0;padding:14px;border:1px solid #87869a66;border-radius:12px;line-height:1.55;overflow-wrap:anywhere"></div><button id="stop" hidden>■ &nbsp; Остановить</button></section>
+<aside><section><h2>Обучение по фото</h2><div id="modelState"></div>
+<p>Выбери разрешённое фото взрослого человека и поставь оценку. При первом запуске загрузится PyTorch. Для обучения нужны разные оценки.</p>
+<label class="upload">Выбрать фото<input id="photo" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+<canvas id="canvas" width="640" height="440" hidden></canvas><div id="marks"></div>
+<div class="pair"><button id="fit">Обучить</button><button id="predict">Прогноз</button></div><button id="undo">Убрать последнюю оценку</button>
+<p id="result" role="status"></p></section><section><h2>Последний запуск</h2><div class="pair"><div class="metric">Лайки<strong id="like">0</strong></div><div class="metric">Пропуски<strong id="skip">0</strong></div></div><p>Считаются нажатия кнопок в обоих ботах. В Ashqua проверка может нажать «Листать ленту». Лайки и пропуски отключены.</p></section>
+<section><h2>Журнал</h2><div id="log"></div></section></aside></div></div>
+<div id="notice" role="status" hidden></div></main><script src="/app.js"></script></html>
